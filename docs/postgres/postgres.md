@@ -373,8 +373,6 @@ kubectl get pods -w
 # postgres-0   1/1     Running             0          0s
 ```
 
-
-
 ## Part 3: ClusterIP
 
 > TODO: switch outside access from NodePort to ClusterIP + `kubectl port-forward`.
