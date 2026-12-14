@@ -16,11 +16,11 @@ Each sub-lesson has its own snapshot of the manifests, so any step can be rebuil
 
 | Sub-lesson | Covers |
 | ---------- | ------ |
-| [1.1 Deployment](01-deployment/README.md) | Deployment, NodePort, PVC, `Recreate` strategy |
-| [1.2 StatefulSet](02-statefulset/README.md) | StatefulSet, `volumeClaimTemplates`, headless Service, per-pod DNS |
-| [1.3 ClusterIP](03-clusterip/README.md) | ClusterIP, `kubectl port-forward` (TODO) |
+| [1a Deployment](01a-deployment/README-01a-deployment.md) | Deployment, NodePort, PVC, `Recreate` strategy |
+| [1b StatefulSet](01b-statefulset/README-01b-statefulset.md) | StatefulSet, `volumeClaimTemplates`, headless Service, per-pod DNS |
+| [1c ClusterIP](01c-clusterip/README-01c-clusterip.md) | ClusterIP, `kubectl port-forward` (TODO) |
 
-See what changed between steps: `diff 01-deployment/postgres.yaml 02-statefulset/postgres.yaml`
+See what changed between steps: `diff 01a-deployment/postgres.yaml 01b-statefulset/postgres.yaml`
 
 ## References
 - https://www.youtube.com/watch?v=30KAInyvY_o

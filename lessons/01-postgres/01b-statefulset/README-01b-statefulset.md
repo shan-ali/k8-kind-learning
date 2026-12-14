@@ -1,9 +1,10 @@
-# 1.2 StatefulSet <!-- omit from toc -->
+# 1b StatefulSet <!-- omit from toc -->
 
 ## Table of Contents <!-- omit from toc -->
 - [StatefulSet vs Deployment](#statefulset-vs-deployment)
 - [Headless Service](#headless-service)
 - [Persistent Data](#persistent-data)
+  - [Test persistence](#test-persistence)
 - [Service](#service)
 - [Diagram](#diagram)
 - [Apply](#apply)
@@ -39,6 +40,21 @@ So far the example has been using the deployment resource to setup postgres with
 
 A normal Service gives you one shared address that load-balances across pods. A headless Service (`clusterIP: None`) skips that and lets you reach each pod by its own individual name instead — which is the whole point of a StatefulSet. It gets no virtual IP and does no load balancing. DNS for the Service name returns every ready pod's IP directly. When a StatefulSet points at it with serviceName, each pod also gets its own DNS name: `postgres-0.postgres-headless-service.default.svc.cluster.local`
 
+## Service
+
+The headless Service only creates DNS names inside the cluster. Outside access still needs a second Service: `postgres-nodeport-service`, the same one as in 1a. The headless Service can't do this itself because it has no cluster IP, and a NodePort Service needs one.
+
+Both Services select `app: postgres`, for different jobs:
+
+| Service                     | Used by                     | Reaches                               |
+| --------------------------- | --------------------------- | ------------------------------------- |
+| `postgres-headless-service` | Clients inside the cluster  | A specific pod by name (`postgres-0`) |
+| `postgres-nodeport-service` | Clients outside the cluster | Any pod (load-balanced)               |
+
+**Watch out at `replicas` > 1:** the NodePort Service spreads connections across pods, and each pod is a separate database. Two connections can land on different databases, so data written in one can seem to be missing in the next.
+
+Through this Service an outside client can't pick a pod. For that, use `kubectl port-forward pod/<pod>` (dev only), or one Service per pod using the `statefulset.kubernetes.io/pod-name` label.
+
 ## Persistent Data
 
 With a stateful set, you dont need to define the `PersistentVolumeClaim`, instead we will include a `volumeClaimTemplates` as part of the statefulset. The statefulset controller will create a PVC for each pod that is created. If the statefulset is deleted with `kubectl delete` the PVCs will persist unlike a normal deployment. 
@@ -59,20 +75,53 @@ With a stateful set, you dont need to define the `PersistentVolumeClaim`, instea
           storage: 1Gi
 ```
 
-## Service
+### Test persistence
 
-The headless Service only creates DNS names inside the cluster. Outside access still needs a second Service: `postgres-nodeport-service`, the same one as in 1.1. The headless Service can't do this itself because it has no cluster IP, and a NodePort Service needs one.
+```
+kubectl apply -f postgres.yaml
+kubectl get pods
+kubectl get pvc   # postgres-storage-postgres-0
 
-Both Services select `app: postgres`, for different jobs:
+# connect (replicas: 1, so the NodePort always reaches postgres-0)
+psql -h localhost -p 30432 -d non_default_postgres -U not_default_postgres
+```
 
-| Service                     | Used by                     | Reaches                               |
-| --------------------------- | --------------------------- | ------------------------------------- |
-| `postgres-headless-service` | Clients inside the cluster  | A specific pod by name (`postgres-0`) |
-| `postgres-nodeport-service` | Clients outside the cluster | Any pod (load-balanced)               |
+```sql
+CREATE TABLE users (
+    id         SERIAL PRIMARY KEY,
+    name       TEXT NOT NULL,
+    email      TEXT UNIQUE,
+    age        INT,
+    active     BOOLEAN DEFAULT true,
+    created_at TIMESTAMPTZ DEFAULT now()
+);
 
-**Watch out at `replicas` > 1:** the NodePort Service spreads connections across pods, and each pod is a separate database. Two connections can land on different databases, so data written in one can seem to be missing in the next.
+INSERT INTO users (name, email, age) VALUES ('Alice', 'alice@example.com', 30);
 
-Through this Service an outside client can't pick a pod. For that, use `kubectl port-forward pod/<pod>` (dev only), or one Service per pod using the `statefulset.kubernetes.io/pod-name` label.
+INSERT INTO users (name, email, age) VALUES
+    ('Bob',  'bob@example.com',  25),
+    ('Cara', 'cara@example.com', 41);
+
+SELECT * FROM users;
+\q
+```
+
+```
+kubectl delete pod postgres-0
+
+# the new pod has the same name and reattaches the same PVC
+kubectl get pods
+kubectl get pvc
+
+# reconnect and check
+psql -h localhost -p 30432 -d non_default_postgres -U not_default_postgres
+```
+
+```sql
+SELECT * FROM users;
+-- sql data will persist
+```
+
 
 ## Diagram
 
@@ -100,7 +149,7 @@ psql -h localhost -p 30432 -d non_default_postgres -U not_default_postgres
 ### Show the IP addresses of each pod
 
 ```bash
-kubeclt get pods -o wide
+kubectl get pods -o wide
 ```
 ```bash
 NAME         READY   STATUS    RESTARTS   AGE   IP           NODE                             NOMINATED NODE   READINESS GATES
@@ -110,7 +159,7 @@ postgres-1   1/1     Running   0          34m   10.244.0.8   postgres-cluster-co
 
 ### Run a temporary busybox pod and override the default container entry point with sh
 ```bash
-kubectl run -it --rm --image=busybox --restart=Never -- sh
+kubectl run busybox -it --rm --image=busybox --restart=Never -- sh
 ```
 
 ### Ping against postgres-0
@@ -124,10 +173,13 @@ PING postgres-0.postgres-headless-service (10.244.0.6): 56 data bytes
 
 ### Connect to a postgres pod directly
 
-In order to this we can now use the DNS entry from the headless service. Also, since we are operating from within the cluster, we can use the port `5434` rather than the nodeport as defined in out service.
+In order to do this we can now use the DNS entry from the headless service. Also, since we are operating from within the cluster, we can use the port `5432` rather than the nodeport as defined in our service.
 
 ```bash
 kubectl run psql-client -it --rm --image=postgres:16-alpine --restart=Never -- psql -h postgres-0.postgres-headless-service -p 5432 -U not_default_postgres -d non_default_postgres
+
+SELECT inet_server_addr(); 
+# check the ip address of the current db
 ```
 
 ## Rollout restart
@@ -172,6 +224,23 @@ kubectl get pods -w
 # postgres-0   1/1     Running             0          0s
 ```
 
+## Cleanup
+
+```bash
+# 1. StatefulSet, its pods, and both Services
+kubectl delete -f postgres.yaml
+
+# 2. The PVC from volumeClaimTemplates (survives step 1)
+kubectl get pvc
+kubectl delete pvc postgres-storage-postgres-0
+
+# 3. Leftover temp pods, only if a kubectl run session dropped
+kubectl delete pod psql-client busybox --ignore-not-found
+
+# 4. Check nothing is left (only the built-in "kubernetes" Service should remain)
+kubectl get statefulsets,pods,svc,pvc,pv
+```
+
 ---
 
-Previous: [1.1 Deployment](../01-deployment/README.md) | [Lesson overview](../README.md) | Next: [1.3 ClusterIP](../03-clusterip/README.md)
+Previous: [1a Deployment](../01a-deployment/README-01a-deployment.md) | [Lesson overview](../README-01-postgres.md) | Next: [1c ClusterIP](../01c-clusterip/README-01c-clusterip.md)

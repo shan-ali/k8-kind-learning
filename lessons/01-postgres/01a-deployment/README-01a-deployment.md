@@ -1,4 +1,4 @@
-# 1.1 Deployment <!-- omit from toc -->
+# 1a Deployment <!-- omit from toc -->
 
 ## Table of Contents <!-- omit from toc -->
 - [Deployment Setup](#deployment-setup)
@@ -84,15 +84,47 @@ psql -h localhost -p 30432 -d non_default_postgres -U not_default_postgres
 - we can use localhost since we map `hostPort:30432` to `containerPort:30432` in the kind config
   - this maps the localhost:30423 to the container (node) in the kind cluster
 
+Add the test data:
+
+```sql
+CREATE TABLE users (
+    id         SERIAL PRIMARY KEY,
+    name       TEXT NOT NULL,
+    email      TEXT UNIQUE,
+    age        INT,
+    active     BOOLEAN DEFAULT true,
+    created_at TIMESTAMPTZ DEFAULT now()
+);
+
+INSERT INTO users (name, email, age) VALUES ('Alice', 'alice@example.com', 30);
+
+INSERT INTO users (name, email, age) VALUES
+    ('Bob',  'bob@example.com',  25),
+    ('Cara', 'cara@example.com', 41);
+
+SELECT * FROM users;
+\q
+```
+
 ## Persistent Data
 
 With a basic deployment setup, every time the pod dies or gets rolledout, all of its data is deleted along with the pod
 
+With the test data from [Connecting to Postgres](#connecting-to-postgres) in place:
+
 ```
+# 1. delete the pod
 kubectl get pods
 kubectl delete pod <pod-name>
 
-# if you do not have persistent data, then the tables and users created would be lost when the pod restarts or gets deleted
+# 2. once the new pod is Running, reconnect and check
+psql -h localhost -p 30432 -d non_default_postgres -U not_default_postgres
+```
+
+```sql
+SELECT * FROM users;
+-- if you do not have persistent data, then the tables and users created would be lost when the pod restarts or gets deleted
+-- ERROR: relation "users" does not exist
 ```
 
 ### Persistent Volume Claim
@@ -159,11 +191,40 @@ kubectl get deployments
 kubectl get pods
 
 # add back sql data
+psql -h localhost -p 30432 -d non_default_postgres -U not_default_postgres
+```
 
+```sql
+CREATE TABLE users (
+    id         SERIAL PRIMARY KEY,
+    name       TEXT NOT NULL,
+    email      TEXT UNIQUE,
+    age        INT,
+    active     BOOLEAN DEFAULT true,
+    created_at TIMESTAMPTZ DEFAULT now()
+);
+
+INSERT INTO users (name, email, age) VALUES ('Alice', 'alice@example.com', 30);
+
+INSERT INTO users (name, email, age) VALUES
+    ('Bob',  'bob@example.com',  25),
+    ('Cara', 'cara@example.com', 41);
+
+SELECT * FROM users;
+\q
+```
+
+```
 kubectl get pods
 kubectl delete pod <pod-name>
 
-# sql data will persist
+# once the new pod is Running, reconnect and check
+psql -h localhost -p 30432 -d non_default_postgres -U not_default_postgres
+```
+
+```sql
+SELECT * FROM users;
+-- sql data will persist
 ```
 
 ## Cleanup 
@@ -178,4 +239,6 @@ kubectl delete -f postgres.yaml
 
 ---
 
-[Lesson overview](../README.md) | Next: [1.2 StatefulSet](../02-statefulset/README.md)
+[Lesson overview](../README-01-postgres.md) | Next: [1b StatefulSet](../01b-statefulset/README-01b-statefulset.md)
+
+
