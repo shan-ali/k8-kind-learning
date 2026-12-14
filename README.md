@@ -1,6 +1,7 @@
 # k8-kind-learning <!-- omit from toc -->
 
 ## Table of Contents <!-- omit from toc -->
+- [Lessons](#lessons)
 - [What a cluster is](#what-a-cluster-is)
 - [What kind does](#what-kind-does)
 - [Useful commands](#useful-commands)
@@ -27,6 +28,12 @@
     - [Can I run a temporary `psql` client pod?](#can-i-run-a-temporary-psql-client-pod)
     - [How do you run multiple Postgres replicas on k8s?](#how-do-you-run-multiple-postgres-replicas-on-k8s)
     - [Interview: "Multiple replicas, how do you keep data consistent?"](#interview-multiple-replicas-how-do-you-keep-data-consistent)
+
+## Lessons
+
+| Lesson | Focus |
+| ------ | ----- |
+| [1: Postgres](lessons/01-postgres/README.md) | Deployment → StatefulSet, PVCs, NodePort → ClusterIP, headless Services |
 
 ## What a cluster is
 
