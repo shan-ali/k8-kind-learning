@@ -58,12 +58,11 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: postgres-nodeport-service
+  name: postgres-clusterip-service
 spec:
-  type: NodePort
+  type: ClusterIP # default type, just defining for clarity
   selector:
     app: postgres
   ports:
     - port: 5432 # Port used internally by other cluster services
       targetPort: 5432 # Port the PostgreSQL container is listening on
-      nodePort: 30432 # External port opened on every Kubernetes node
