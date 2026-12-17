@@ -3,12 +3,17 @@
 ## Table of Contents <!-- omit from toc -->
 - [ClusterIP vs NodePort](#clusterip-vs-nodeport)
 - [Port forwarding](#port-forwarding)
+  - [Enable port forwarding](#enable-port-forwarding)
+  - [Connect to the pod](#connect-to-the-pod)
 - [Apply](#apply)
 - [Connecting to Postgres](#connecting-to-postgres)
+  - [Temporary pod + headless service](#temporary-pod--headless-service)
+  - [Temporary pod + service (ClusterIP)](#temporary-pod--service-clusterip)
+  - [With port forwarding enabled](#with-port-forwarding-enabled)
+- [Diagram](#diagram)
+- [Cleanup](#cleanup)
 
 Starting point: [postgres.yaml](postgres.yaml) is a copy of the 1b snapshot.
-
-> TODO: switch outside access from NodePort to ClusterIP + `kubectl port-forward`.
 
 ## ClusterIP vs NodePort
 
@@ -45,7 +50,56 @@ Why ClusterIP for a database:
 
 ## Port forwarding
 
-> TODO
+A temporary tunnel from a laptop port to a port inside one pod, through the API server (like `ssh -L`).
+
+```
+psql → localhost:<local-port> → kubectl → API server → kubelet → pod:<remote-port>
+```
+
+- No Service, kube-proxy, node port or kind `extraPortMappings` involved. Nothing is created in the cluster.
+- `svc/...` or `statefulset/...` targets only pick **one pod** when the tunnel starts. No load balancing, and the tunnel breaks if that pod is deleted.
+- Listens on `127.0.0.1` only, and only while the command runs. Uses your kubectl credentials (RBAC).
+- Good for dev/debug on any cluster you can reach with kubectl. Not for serving real clients.
+
+kubectl port-forward allows using resource name, such as a pod name, to select a matching pod to port forward to.
+
+### Enable port forwarding
+
+```bash
+# kubectl port-forward <target> <local-port>:<remote-port>
+kubectl port-forward postgres-0 5432:5432
+# Forwarding from 127.0.0.1:5432 -> 5432
+# Forwarding from [::1]:5432 -> 5432
+```
+
+We could also do 
+```bash
+kubectl port-forward statefulset/postgres 5432:5432
+# Forwarding from 127.0.0.1:5432 -> 5432
+# Forwarding from [::1]:5432 -> 5432
+```
+
+We can also leave `<local-port>` empty and kubectl will choose an unused local port like `kubectl port-forward statefulset/postgres :5432`
+
+### Connect to the pod
+```
+psql -h localhost -p 5432 -d non_default_postgres -U not_default_postgres
+```
+
+**No password prompt?** Port-forward connects from inside the pod, so Postgres sees `127.0.0.1`. The image's `pg_hba.conf` trusts localhost and requires a password from anywhere else.
+
+```sql
+SELECT inet_client_addr();                                -- 127.0.0.1 or ::1
+SELECT type, address, auth_method FROM pg_hba_file_rules; -- trust for localhost
+```
+
+| Connection                 | Postgres sees   | Password? |
+| -------------------------- | --------------- | --------- |
+| NodePort / temporary pod   | Node or pod IP  | Yes       |
+| `port-forward` / `exec`    | Localhost       | No        |
+
+Anyone allowed to `port-forward` or `exec` into the pod skips the database password, so RBAC on `pods/portforward` and `pods/exec` is part of database security.
+
 
 ## Apply
 
@@ -82,7 +136,34 @@ Start a temporary pod in the cluster, use the service and its DNS entry `postgre
 kubectl run psql-client -it --rm --image=postgres:16-alpine --restart=Never -- psql -h postgres-clusterip-service.default.svc.cluster.local -p 5432 -U not_default_postgres -d non_default_postgres
 ```
 
-> TODO: through the port-forward, `SELECT * FROM users;`. If the 1b PVC was kept, the data is still there. Otherwise insert the [test data](../README-01-postgres.md#adding) first.
+### With port forwarding enabled
+
+```
+psql -h localhost -p 5432 -d non_default_postgres -U not_default_postgres
+```
+
+## Diagram
+
+![alt text](postgres-clusterip.png)
+
+## Cleanup
+
+```bash
+# 1. Stop any running port-forward (Ctrl-C in its terminal)
+
+# 2. StatefulSet, its pods, the headless Service and the ClusterIP Service
+kubectl delete -f postgres.yaml
+
+# 3. The PVC from volumeClaimTemplates (survives step 2)
+kubectl get pvc
+kubectl delete pvc postgres-storage-postgres-0
+
+# 4. Leftover temp pods, only if a kubectl run session dropped
+kubectl delete pod psql-client busybox --ignore-not-found
+
+# 5. Check nothing is left (only the built-in "kubernetes" Service should remain)
+kubectl get statefulsets,pods,svc,pvc,pv
+```
 
 ---
 

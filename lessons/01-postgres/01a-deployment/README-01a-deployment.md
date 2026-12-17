@@ -20,7 +20,7 @@ See: [postgres.yaml](postgres.yaml)
 - need to define the `POSTGRES_PASSWORD` at the bare minimun, otherwise the postgres pod will fail
 - need to also define the `containerPort:5432` which maps to the port that postgres application is listening on 
 
-## NodePort Setup 
+## NodePort Setup
 
 ### Cluster configuration
 
@@ -227,7 +227,7 @@ SELECT * FROM users;
 -- sql data will persist
 ```
 
-## Cleanup 
+## Cleanup
 
 ```
 kubectl delete -f postgres.yaml

@@ -3,9 +3,9 @@
 ## Table of Contents <!-- omit from toc -->
 - [StatefulSet vs Deployment](#statefulset-vs-deployment)
 - [Headless Service](#headless-service)
+- [Service](#service)
 - [Persistent Data](#persistent-data)
   - [Test persistence](#test-persistence)
-- [Service](#service)
 - [Diagram](#diagram)
 - [Apply](#apply)
 - [Access pod](#access-pod)
@@ -18,6 +18,7 @@
   - [Follow DB logs](#follow-db-logs)
   - [Rollout restart](#rollout-restart-1)
   - [Does statefulset rollout work like recreate? Yes!](#does-statefulset-rollout-work-like-recreate-yes)
+- [Cleanup](#cleanup)
 
 So far the example has been using the deployment resource to setup postgres with 1 replica along with a PVC to get persistent data.
 

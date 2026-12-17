@@ -12,6 +12,7 @@
 | Lesson | Focus |
 | ------ | ----- |
 | [1: Postgres](lessons/01-postgres/README-01-postgres.md) | Deployment → StatefulSet, PVCs, NodePort → ClusterIP, headless Services |
+| [2: Pod lifecycle & health](lessons/02-pod-lifecycle/README-02-pod-lifecycle.md) | Pod phases, readiness/liveness/startup probes, graceful shutdown |
 
 ## What a cluster is
 
