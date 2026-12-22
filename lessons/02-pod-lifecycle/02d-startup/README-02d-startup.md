@@ -6,7 +6,7 @@
 - [Fix with a startup probe](#fix-with-a-startup-probe)
 - [Cleanup](#cleanup)
 
-Starting point: copy `../02c-liveness/postgres.yaml` here once 2c is finished.
+Starting point: copy `../02c-liveness/podinfo.yaml` here once 2c is finished.
 
 ## What startup controls
 
@@ -14,7 +14,7 @@ Starting point: copy `../02c-liveness/postgres.yaml` here once 2c is finished.
 
 ## Experiment: slow start
 
-> TODO: make startup slow and watch a strict liveness probe kill it
+> TODO: make startup slow (a podinfo option, or a `sleep` before it starts) and watch a strict liveness probe kill it before it's up
 
 ## Fix with a startup probe
 

@@ -3,11 +3,11 @@
 ## Table of Contents <!-- omit from toc -->
 - [What liveness controls](#what-liveness-controls)
 - [Readiness vs liveness](#readiness-vs-liveness)
-- [Experiment: frozen process](#experiment-frozen-process)
+- [Experiment: failing health check](#experiment-failing-health-check)
 - [Pitfalls](#pitfalls)
 - [Cleanup](#cleanup)
 
-Starting point: copy `../02b-readiness/postgres.yaml` here once 2b is finished.
+Starting point: copy `../02b-readiness/podinfo.yaml` here once 2b is finished.
 
 ## What liveness controls
 
@@ -17,9 +17,9 @@ Starting point: copy `../02b-readiness/postgres.yaml` here once 2b is finished.
 
 > TODO: removed from endpoints vs restarted
 
-## Experiment: frozen process
+## Experiment: failing health check
 
-> TODO: freeze Postgres with `kill -STOP` and watch liveness restart it
+> TODO: make one pod's `/healthz` fail (see podinfo's options) and watch liveness restart it, where readiness alone only removes it from endpoints. Bonus: try freezing the process with `kill -STOP` via `kubectl exec`. Why is it ignored for PID 1, and where could you send it from instead?
 
 ## Pitfalls
 

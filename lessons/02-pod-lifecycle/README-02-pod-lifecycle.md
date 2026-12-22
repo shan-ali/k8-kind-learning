@@ -6,7 +6,7 @@
 - [Cluster Setup](#cluster-setup)
 - [Test Data](#test-data)
 
-How Kubernetes decides a pod is starting, ready, broken or finished, and how probes and shutdown settings change that. Builds on the Postgres StatefulSet from [Lesson 1](../01-postgres/README-01-postgres.md).
+How Kubernetes decides a pod is starting, ready, broken or finished, and how probes and shutdown settings change that. Uses [podinfo](https://github.com/stefanprodan/podinfo), a small demo web service, as a 3-replica Deployment for 2a–2d: stateless, HTTP health endpoints, and easy to make unready, unhealthy, slow or crashed. 2e goes back to the Postgres StatefulSet from [Lesson 1](../01-postgres/README-01-postgres.md).
 
 Each sub-lesson has its own snapshot of the manifests. Run commands from the sub-lesson's folder.
 
@@ -21,9 +21,10 @@ After this lesson you should be able to explain:
 
 **Probes**
 - [ ] Readiness vs liveness vs startup: what each controls and what happens on failure
-- [ ] `exec` vs `tcpSocket` vs `httpGet` probes, and which fits Postgres
+- [ ] `exec` vs `tcpSocket` vs `httpGet` probes, and when to use each
 - [ ] The timing fields, and how to size them
 - [ ] How readiness affects Service endpoints and StatefulSet rollouts
+- [ ] Why readiness matters most with several replicas behind one Service
 - [ ] Why an overly strict liveness probe is dangerous
 
 **Shutdown**
@@ -46,4 +47,4 @@ Uses the Lesson 1 cluster: [kind-cluster.yaml](../01-postgres/kind-cluster.yaml)
 
 ## Test Data
 
-Same SQL as [Lesson 1](../01-postgres/README-01-postgres.md#test-data). Add it inline where a sub-lesson first connects with `psql`.
+Only 2e uses Postgres. Same SQL as [Lesson 1](../01-postgres/README-01-postgres.md#test-data), added inline where 2e first connects with `psql`.

@@ -7,7 +7,7 @@
 - [`preStop` hooks](#prestop-hooks)
 - [Cleanup](#cleanup)
 
-Starting point: copy `../02d-startup/postgres.yaml` here once 2d is finished.
+Back to Postgres: shutdown matters most for something holding data. Starting point: [postgres.yaml](postgres.yaml) is a copy of the [1c](../../01-postgres/01c-clusterip/README-01c-clusterip.md) snapshot.
 
 ## Termination sequence
 

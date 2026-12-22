@@ -50,7 +50,8 @@ Working style: guided, one step at a time. Explain the concept and what needs to
 
 ### Lesson 2: Pod lifecycle & health
 
-- **Scaffolded, not started.** Sub-lessons: 2a pod lifecycle, 2b readiness probe, 2c liveness probe, 2d startup probe, 2e graceful shutdown. `02a-lifecycle/postgres.yaml` is a copy of the 1c snapshot; re-copy if 1c's manifest changes first.
+- **Scaffolded, not started.** Sub-lessons: 2a pod lifecycle, 2b readiness probe, 2c liveness probe, 2d startup probe, 2e graceful shutdown.
+- **podinfo for 2a–2d, Postgres for 2e** — a single-replica Postgres makes readiness hard to see and is hard to break on purpose. podinfo (`ghcr.io/stefanprodan/podinfo`) is stateless, runs as a 3-replica Deployment, has `/healthz` and `/readyz`, and can be made unready, unhealthy, slow or crashed on demand. Shutdown matters most for something holding data, so 2e goes back to Postgres: `02e-shutdown/postgres.yaml` is a copy of the 1c snapshot.
 - **Probes before Secrets** — probes came straight out of the lesson 1 stuck-rollout experiment, so they're next while fresh; Secrets/ConfigMaps (and resource limits) after.
 
 ## Concepts Learned

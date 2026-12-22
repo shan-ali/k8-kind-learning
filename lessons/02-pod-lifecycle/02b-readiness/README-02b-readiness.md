@@ -8,7 +8,7 @@
 - [Experiment: stuck StatefulSet](#experiment-stuck-statefulset)
 - [Cleanup](#cleanup)
 
-Starting point: copy `../02a-lifecycle/postgres.yaml` here once 2a is finished.
+Starting point: copy `../02a-lifecycle/podinfo.yaml` here once 2a is finished.
 
 ## What readiness controls
 
@@ -16,7 +16,7 @@ Starting point: copy `../02a-lifecycle/postgres.yaml` here once 2a is finished.
 
 ## Probe types
 
-> TODO: `exec`, `tcpSocket`, `httpGet`, `grpc`: which fits Postgres and why
+> TODO: `exec`, `tcpSocket`, `httpGet`, `grpc`: which fits an HTTP app like podinfo, and when you'd use `exec` instead
 
 ## Timing fields
 
@@ -24,11 +24,11 @@ Starting point: copy `../02a-lifecycle/postgres.yaml` here once 2a is finished.
 
 ## Experiment: endpoints
 
-> TODO: make the probe fail and watch the pod leave `kubectl get endpointslices`
+> TODO: `curl` the Service in a loop from a temporary pod (podinfo replies with its pod name), then make one pod unready with podinfo's readiness toggle. Watch its name disappear from the replies and from `kubectl get endpointslices`, without a restart.
 
 ## Experiment: stuck StatefulSet
 
-> TODO: repeat the bad-template rollout from lesson 1 with a probe: does it still fix itself?
+> TODO: run podinfo as a StatefulSet with a readiness probe and roll out a broken template. In lesson 1 (no probe) it fixed itself. Does it now?
 
 ## Cleanup
 
